@@ -1,0 +1,16 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: MSVC-GATEWAY
+  config:
+    import: optional:configserver:http://localhost:8888
+  cloud:
+    gateway:
+      routes:
+        - id: inventario
+          uri: lb://MSVC-INVENTARIO
+          predicates:
+            - Path=/api/inventario/**
+

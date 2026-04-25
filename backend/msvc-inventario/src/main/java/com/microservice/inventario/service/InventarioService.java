@@ -1,0 +1,74 @@
+package com.microservice.inventario.service;
+
+import org.springframework.stereotype.Service;
+
+import com.microservice.inventario.client.PedidoClient;
+import com.microservice.inventario.dto.PedidoDTO;
+import com.microservice.inventario.http.PedidoByInventarioResponse;
+import com.microservice.inventario.model.Inventario;
+import com.microservice.inventario.repository.InventarioRepository;
+
+import java.util.List;
+
+/**
+ * Servicio con la lógica de negocio
+ */
+@Service
+public class InventarioService {
+
+    private final InventarioRepository inventarioRepository;
+    private final PedidoClient pedidoClient;
+
+    // Inyección por constructor (mejor práctica)
+    public InventarioService(InventarioRepository inventarioRepository, PedidoClient pedidoClient) {
+        this.inventarioRepository = inventarioRepository;
+        this.pedidoClient = pedidoClient;
+    }
+
+    // Obtener todos los registros
+    public List<Inventario> findAll() {
+        return inventarioRepository.findAll();
+    }
+
+    // Buscar por ID
+    public Inventario findById(Long id) {
+        return inventarioRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Inventario no encontrado"));
+    }
+
+    // Guardar inventario
+    public Inventario save(Inventario inventario) {
+        return inventarioRepository.save(inventario);
+    }
+
+    // Actualizar inventario
+    public Inventario update(Long id, Inventario inventario) {
+        Inventario existente = findById(id);
+
+        existente.setNombreProducto(inventario.getNombreProducto());
+        existente.setUbicacion(inventario.getUbicacion());
+        existente.setStock(inventario.getStock());
+        existente.setPrecio(inventario.getPrecio());
+
+        return inventarioRepository.save(existente);
+    }
+
+    // Eliminar inventario
+    public void delete(Long id) {
+        inventarioRepository.deleteById(id);
+    }
+
+    // Consumir microservicio pedido
+    public PedidoByInventarioResponse findPedidosByInventarioId(Long inventarioId) {
+
+        Inventario inventario = findById(inventarioId);
+
+        List<PedidoDTO> pedidos = pedidoClient.findAllProductoByInventario(inventarioId);
+
+        return PedidoByInventarioResponse.builder()
+                .nombreProducto(inventario.getNombreProducto())
+                .ubicacion(inventario.getUbicacion())
+                .pedidoList(pedidos)
+                .build();
+    }
+}
